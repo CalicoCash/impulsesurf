@@ -1,0 +1,15 @@
+{
+    "name": "Test Map", 
+    "map": {
+    "entities": ["Password-8"], "subfloors": [{
+        "entities": ["Hellhound"], "subfloors": [{
+        "entities": ["Root"], "subfloors": []
+        }]
+    }, {
+        "entities": ["File-10"], "subfloors": []
+    }, {
+        "entities": ["File-11"], "subfloors": []
+    }]
+    }
+    
+}

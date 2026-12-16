@@ -1,0 +1,25 @@
+#include <iostream> //for cout
+#include <cstring> //for comparing strings
+//#include <string> //for general string stuff
+using namespace std;
+
+#include "main.h"
+#include "terminals/all_terminals.h"
+
+int main(int argc, char* argv[]) {
+
+    //branch functionality based on what flags were provided
+    if (argc == 1) {
+        //no flags: open the control terminal
+        newTerminal("-control");
+        cout << "we did it\n";
+    } else if (strcmp(argv[1], "-control") == 0) {
+        //run control terminal code
+        control_main();
+    } else if (strcmp(argv[1], "-map") == 0) {
+        //run map terminal code
+        map_main();
+    }
+
+    return 0;
+}

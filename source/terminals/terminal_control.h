@@ -1,0 +1,6 @@
+#ifndef IMPULSESURF_TERMINAL_CONTROL_H
+#define IMPULSESURF_TERMINAL_CONTROL_H
+
+void control_main();
+
+#endif
