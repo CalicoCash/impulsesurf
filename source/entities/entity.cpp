@@ -1,5 +1,5 @@
 #include <string>
-#include <ctsdlib> //for rand()
+#include <cstdlib> //for rand()
 #include <ctime> //for time()
 using namespace std;
 

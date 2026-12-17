@@ -25,7 +25,7 @@ class Entity {
 
         virtual string getName() {return id;}
         virtual string getDescription() = 0;
-        virtual Event onRoundEnd(Map cyberspace) {
+        virtual Event onTurn(Map cyberspace) {
             return NothingEvent(id);
         }
 };
