@@ -6,7 +6,7 @@
 #include <memory> //for shared_ptr
 using namespace std;
 
-#include "entities/entity.h"
+#include "entities/entity_fwd.h"
 
 struct Floor {
     string floorName;

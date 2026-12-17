@@ -3,12 +3,12 @@ using namespace std;
 
 #include "password.h"
 
-Password::Password(string s) : Entity() {
+Password::Password(string s, string id) : Entity(id) {
     this->dv = stoi(s);
 }
 
 string Password::getName() {
-    return "Password (DV"+to_string(dv)+")";
+    return id + " (DV"+to_string(dv)+")";
 }
 
 string Password::getDescription() {

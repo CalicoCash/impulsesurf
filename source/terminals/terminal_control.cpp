@@ -15,7 +15,7 @@ void control_main() {
     //newTerminal("-map");
     try {
         Map arch = parseJsonFileToMap("test");
-        cout << arch.floors_string("");
+        cout << arch.floors_string("a");
     } catch (const JsonReadException& e) {
         cerr << e.what();
     }

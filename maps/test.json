@@ -3,8 +3,10 @@
     "map": {
     "entities": ["Password-8"], "subfloors": [{
         "entities": ["Hellhound"], "subfloors": [{
+        "entities": ["Hellhound"], "subfloors": [{
+        "entities": ["Hellhound"], "subfloors": [{
         "entities": ["Root"], "subfloors": []
-        }]
+        }]}]}]
     }, {
         "entities": ["File-10"], "subfloors": []
     }, {

@@ -3,12 +3,12 @@ using namespace std;
 
 #include "file.h"
 
-File::File(string s) : Entity() {
+File::File(string s, string id) : Entity(id) {
     this->dv = stoi(s);
 }
 
 string File::getName() {
-    return "File (DV"+to_string(dv)+")";
+    return id + " (DV"+to_string(dv)+")";
 }
 
 string File::getDescription() {

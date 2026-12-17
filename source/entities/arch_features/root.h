@@ -8,9 +8,8 @@ using namespace std;
 
 class Root : public Entity {
     public:
-        Root(string s);
+        Root(string s, string id);
         string getDescription() override;
-        string getName() override;
 };
 
 #endif

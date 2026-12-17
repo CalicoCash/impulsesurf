@@ -10,7 +10,7 @@ class Password : public Entity {
     private: 
         int dv;
     public:
-        Password(string s);
+        Password(string s, string id);
         string getDescription() override;
         string getName() override;
 };

@@ -2,12 +2,9 @@
 using namespace std;
 
 #include "hellhound.h"
+#include "../entity.h"
 
-Hellhound::Hellhound(string s) : Entity() {}
-
-string Hellhound::getName() {
-    return "Hellhound";
-}
+Hellhound::Hellhound(string s, string id) : BlackICE(id, 6, 6, 6, 2, 20) {}
 
 string Hellhound::getDescription() {
     return "a spooky silly dog!\n";

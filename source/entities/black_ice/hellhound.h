@@ -4,13 +4,12 @@
 #include <string>
 using namespace std;
 
-#include "../entity.h"
+#include "black_ice.h"
 
-class Hellhound : public Entity {
+class Hellhound : public BlackICE {
     public:
-        Hellhound(string s);
+        Hellhound(string s, string id);
         string getDescription() override;
-        string getName() override;
 };
 
 #endif

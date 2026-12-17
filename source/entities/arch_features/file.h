@@ -10,7 +10,7 @@ class File : public Entity {
     private: 
         int dv;
     public:
-        File(string s);
+        File(string s, string id);
         string getDescription() override;
         string getName() override;
 };
