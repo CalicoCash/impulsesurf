@@ -3,6 +3,7 @@
 
 #include <string>
 #include <memory>
+#include <stdexcept> //for custom exception throwing
 using namespace std;
 
 #include "entity.h"

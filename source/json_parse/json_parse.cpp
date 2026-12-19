@@ -59,7 +59,7 @@ Map parseJsonFileToMap(string fileName) {
     string mapName = mapData["name"];
     //attempt to recursively parse the floors
     try {
-        Floor firstFloor = parseJsonToFloor(mapData["map"], 0, "");
+        shared_ptr<Floor> firstFloor = parseJsonToFloor(mapData["map"], 0, "");
         //success!
         return Map(mapName, firstFloor);
     } catch (const JsonReadException& e) {
@@ -76,7 +76,7 @@ Map parseJsonFileToMap(string fileName) {
 // floorSuffix is what (if any) column this floor is (ex. "a" or "bc" or "")
 //if calling on the firstFloor of a map, use 0 for floorNumber and "" for floorSuffix
 //can throw the JsonReadExceptions. handle those if you're calling it
-Floor parseJsonToFloor(json& floorData, int floorNumber, string floorSuffix) {
+shared_ptr<Floor> parseJsonToFloor(json& floorData, int floorNumber, string floorSuffix) {
     //assemble name for floor
     string floorName = to_string(floorNumber) + floorSuffix;
 
@@ -99,7 +99,7 @@ Floor parseJsonToFloor(json& floorData, int floorNumber, string floorSuffix) {
     }
 
     //parse subfloors:
-    vector<Floor> subfloors; //vector to be filled in the for loop
+    vector<shared_ptr<Floor>> subfloors; //vector to be filled in the for loop
     int numSubfloors = size(floorData["subfloors"]); //number of subfloors in the array
     for (int i = 0; i < numSubfloors; i++) { //for every subfloor...
         try {
@@ -121,7 +121,7 @@ Floor parseJsonToFloor(json& floorData, int floorNumber, string floorSuffix) {
 
     //if all goes well, entities and subfloors will be filled with values by now
     //make the floor object and return it
-    return Floor(floorName, entities, subfloors);
+    return make_shared<Floor>(floorName, entities, subfloors);
 }
 
 Cyberdeck parseJsonFileToCyberdeck(string fileName) {

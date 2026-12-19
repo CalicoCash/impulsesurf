@@ -1,11 +1,19 @@
 #ifndef IMPULSESURF_EVENT_H
 #define IMPULSESURF_EVENT_H
 
+#include <string>
+#include <functional> //for storing functions as variables
+using namespace std;
+
+#include "map.h"
+#include "entities/entity.h"
+
 struct Event {
-    string instigatorId;
+    shared_ptr<Entity> instigator;
     string infoText;
-    Event(string instigatorId_val, string infoText_val)
-        : instigatorId(instigatorId_val), infoText(infoText_val) {}
+    function<Event(Map)> nextAction; //can be nullptr
+    Event(shared_ptr<Entity> instigator_val, string infoText_val, function<Event(Map)> nextAction_val)
+        : instigator(instigator_val), infoText(infoText_val), nextAction(nextAction_val) {}
 };
 
 //moving:
@@ -18,8 +26,8 @@ struct MoveDownEvent : public MoveEvent {
 //checks:
 struct CheckEvent : public Event {
     int checkValue;
-    CheckEvent(string instigatorID, string infoText, int checkValue_val)
-        : Event(instigatorID, infoText), checkValue(checkValue_val) {}
+    CheckEvent(shared_ptr<Entity> instigator, string infoText, function<Event(Map)> nextAction, int checkValue_val)
+        : Event(instigator, infoText, nextAction), checkValue(checkValue_val) {}
 };
 
 //a faceoff is whenever two entities roll against each other
@@ -32,18 +40,18 @@ enum class FaceoffType {
 };
 struct FaceoffEvent : public CheckEvent {
     FaceoffType foType;
-    FaceoffEvent(string instigatorID, string infoText, int checkValue, FaceoffType foType_val)
-        : CheckEvent(instigatorID, infoText, checkValue), foType(foType_val) {}
+    FaceoffEvent(shared_ptr<Entity> instigator, string infoText, function<Event(Map)> nextAction, int checkValue, FaceoffType foType_val)
+        : CheckEvent(instigator, infoText, nextAction, checkValue), foType(foType_val) {}
 };
 struct AttackEvent : public FaceoffEvent {
-    string targetID;
-    AttackEvent(string instigatorID, string infoText, int checkValue, FaceoffType foType, string targetID_val)
-        : FaceoffEvent(instigatorID, infoText, checkValue, foType), targetID(targetID_val) {}
+    shared_ptr<Entity> target;
+    AttackEvent(shared_ptr<Entity> instigator, string infoText, function<Event(Map)> nextAction, int checkValue, FaceoffType foType, shared_ptr<Entity> target_val)
+        : FaceoffEvent(instigator, infoText, nextAction, checkValue, foType), target(target_val) {}
 };
 struct DefendEvent : public FaceoffEvent {
     AttackEvent triggerEvent;
-    DefendEvent(string instigatorID, string infoText, int checkValue, FaceoffType foType, AttackEvent triggerEvent_val)
-        : FaceoffEvent(instigatorID, infoText, checkValue, foType), triggerEvent(triggerEvent_val) {}
+    DefendEvent(shared_ptr<Entity> instigator, string infoText, function<Event(Map)> nextAction, int checkValue, FaceoffType foType, AttackEvent triggerEvent_val)
+        : FaceoffEvent(instigator, infoText, nextAction, checkValue, foType), triggerEvent(triggerEvent_val) {}
 };
 //other checks
 struct BackdoorEvent : public CheckEvent {};
@@ -51,7 +59,7 @@ struct BackdoorEvent : public CheckEvent {};
 
 //event that damages an entity
 struct DamageEvent : public Event {
-    string targetID;
+    shared_ptr<Entity> target;
     int damage;
 };
 
@@ -64,13 +72,16 @@ struct EntitySpawnFollowingEvent : public EntitySpawnEvent {
 };
 
 //event that only serves to print some info:
-struct InfoEvent : public Event {};
+struct InfoEvent : public Event {
+    InfoEvent(shared_ptr<Entity> instigator, string infoText, function<Event(Map)> nextAction)
+        : Event(instigator, infoText, nextAction) {}
+};
 
 //event for doing nothing:
 struct NothingEvent : public Event {
-    //constructor that doesn't need info text
-    NothingEvent(string instigatorID)
-        : Event(instigatorID, "") {}
+    //constructor doesn't need any info
+    NothingEvent()
+        : Event(nullptr, "", nullptr) {}
 };
 
 #endif

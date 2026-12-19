@@ -3,7 +3,7 @@ using namespace std;
 
 #include "file.h"
 
-File::File(string s, string id) : Entity(id) {
+File::File(string s, string id) : Entity(id, EntityType::Other) {
     this->dv = stoi(s);
 }
 

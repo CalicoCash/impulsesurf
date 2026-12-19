@@ -14,7 +14,7 @@ using nlohmann::json;
 json fileToJson(string fileName);
 void affirmJsonContains(json& thisJson, string field, string jsonName);
 Map parseJsonFileToMap(string);
-Floor parseJsonToFloor(json&, int, string);
+shared_ptr<Floor> parseJsonToFloor(json&, int, string);
 Cyberdeck parseJsonFileToCyberdeck(string fileName);
 
 class JsonReadException : public runtime_error {

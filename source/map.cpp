@@ -1,10 +1,30 @@
 #include <string> //for general string stuff
 #include <vector> //for vectors
 #include <memory> //for shared_ptr
+#include <unordered_map> //for lookup table
 using namespace std;
 
 #include "map.h"
 #include "entities/entity.h"
+
+//constructor fills the LUT with initial values
+Map::Map(string mapName_val, shared_ptr<Floor> firstFloor_val) : mapName(mapName_val), firstFloor(firstFloor_val) {
+    fillLUT(firstFloor);
+}
+
+//traverses the whole map and fills the entity to floor LUT
+//should be called once on the first floor when constructing the map
+void Map::fillLUT(shared_ptr<Floor> curFloor) {
+    //log all entities in this floor
+    for (shared_ptr<Entity> thisEntity : curFloor->entities) {
+        entityFloorLUT.emplace(thisEntity->getID(), curFloor); //log that this entity lives on this floor
+    }
+    //repeat for all subfloors
+    for (shared_ptr<Floor> subfloor : curFloor->subfloors) {
+        //recursive call to this function
+        fillLUT(subfloor);
+    }
+}
 
 //returns a string showing one path downward through this map
 //defaults to taking only the "a" branches, but that can be changed with the "path" parameter
@@ -23,23 +43,23 @@ string Map::floors_string(string path) {
     }
 
     //step through the floors of the architecture
-    Floor curFloor = firstFloor; //start at the top of the arch
+    shared_ptr<Floor> curFloor = firstFloor; //start at the top of the arch
     int branchesTaken = 0; //index variable for pathBranches. iterates every time a branch is taken
     while (1) {
         //TODO: make spacing dependent on character amount within the thingy
         //add this floor's data to the string
-        s += spaced_line("Floor " + curFloor.floorName); //name of the floor at the top
-        for (size_t i = 0; i < curFloor.entities.size(); i++) { //print all entities in the floor
+        s += spaced_line("Floor " + curFloor->floorName); //name of the floor at the top
+        for (size_t i = 0; i < curFloor->entities.size(); i++) { //print all entities in the floor
             //TODO: way for entities to be unimportant
-            s += curFloor.entities[i]->getName() + "\n";
+            s += curFloor->entities[i]->getName() + "\n";
         }
 
         //figure out what the next floor is
-        int numSubfloors = curFloor.subfloors.size(); //number of subfloors directly below this floor
+        int numSubfloors = curFloor->subfloors.size(); //number of subfloors directly below this floor
         if (numSubfloors == 0) { //no floors below
             break; //bottom of the arch, nothing left to print
         } else if (numSubfloors == 1) { //non-branching, a single floor below this one
-            curFloor = curFloor.subfloors[0]; //only one way to go down
+            curFloor = curFloor->subfloors[0]; //only one way to go down
         } else { //multiple subfloors, a branching choice
             //add a line indicating the branch
             string branchText = "BRANCH a";
@@ -52,7 +72,7 @@ string Map::floors_string(string path) {
 
             //lots of logic to figure out the next floor
             if (branchesTaken >= pathSize) { //if there's no specified path to take:
-                curFloor = curFloor.subfloors[0]; //take the "a" path by default
+                curFloor = curFloor->subfloors[0]; //take the "a" path by default
                 branchesTaken += 1; //technically useless here, but whatever
             } else if (pathBranches[branchesTaken] >= numSubfloors) { //if the specified branch path doesn't exist (out of bounds of the subfloors array):
                 //onerous two-line casting to turn an int into a char into a string
@@ -61,7 +81,7 @@ string Map::floors_string(string path) {
                 s += spaced_line("BR."+invalidPathStr+" NOT FOUND"); //tell the user that the branch they chose doesn't exist
                 break; //can't continue if the branch isn't real
             } else { //when the branch is specified and exists:
-                curFloor = curFloor.subfloors[pathBranches[branchesTaken]];
+                curFloor = curFloor->subfloors[pathBranches[branchesTaken]];
                 branchesTaken += 1;
             }
         }
@@ -74,4 +94,68 @@ string spaced_line(string s) {
     //TODO: make each spaced line the same width
     const string spacing = "-----";
     return spacing + " " + s + " " + spacing + "\n";
+}
+
+//returns the floor of this map which this entity resides on
+//because searching the whole map every time would be extremely performance-intensive, uses a lookup table for most cases
+//throws EntityNotFoundException if the entity isn't anywhere on the map
+shared_ptr<Floor> Map::findFloorFromEntity(shared_ptr<Entity> entityToFind) {
+    //first, check if entityID is in the lookup table
+    auto lutIt = entityFloorLUT.find(entityToFind->getID()); //try to find entityID in the LUT
+    if (lutIt == entityFloorLUT.end()) { //if entityID wasn't found in the LUT:
+        //find it manually by traversing the map
+        return manualFindFloorFromEntityID(entityToFind->getID(), firstFloor);
+    }
+    //if that above code didn't run, that means we did find the entity in the LUT
+    shared_ptr<Floor> allegedFloor = lutIt->second; //the result from the LUT
+    //check if the entity actually does exist in that floor
+    for (shared_ptr<Entity> thisEntity : allegedFloor->entities) { //check every entity in allegedFloor:
+        if (thisEntity == entityToFind) { //if the entity does exist in this floor:
+            //TODO test that this works well, especially that == up there
+            return allegedFloor; //the LUT did its job! return the floor where the entity is
+        }
+    }
+    //if we didn't return a value after finishing the above for loop, that means the LUT was wrong. the entity isn't in allegedFloor. 
+    //before panicking and doing a manual check, see if the entity is following anyone. 
+    //if we have the position of the entity we're following in the LUT, it will be the same as this one's position!
+    if (entityToFind->getFollowing() != nullptr) { //if this entity is following someone:
+        shared_ptr<Floor> followeeFloor = findFloorFromEntity(entityToFind->getFollowing()); //find the entity that this one is following instead
+        //assumes that this entity and the one it's following are on the same floor. if not, problems. big problems.
+        lutIt->second = followeeFloor; //update the LUT to point to this floor
+        return followeeFloor; //return the floor that was found
+    }
+    //if there is no entity that we're following...uh oh
+
+    //last resort: search ALL the floors one by one to try to find this entity in the map
+    //ideally, this almost never runs. 
+    return manualFindFloorFromEntityID(entityToFind->getID(), firstFloor); //if this fails, it'll throw an EntityNotFoundException
+}
+
+//helper function for findFloorFromEntity for when the LUT fails
+//traverses the entire map searching for the entityID
+//if it fails, throws a EntityNotFoundException
+shared_ptr<Floor> Map::manualFindFloorFromEntityID(string entityID, shared_ptr<Floor> curFloor) {
+    //look for entity on this floor
+    for (shared_ptr<Entity> thisEntity : curFloor->entities) {
+        if (thisEntity->getID() == entityID) { //if this is the correct entity:
+            //bingo! now, try to add this result to the LUT for future reference
+            auto result = entityFloorLUT.emplace(thisEntity->getID(), curFloor); //this will work if the value doesn't already exist in the LUT
+            if (result.second == false) { //if the emplace() failed: 
+                //this means the entityID already exists inside the LUT, and no insertion took place
+                entityFloorLUT.find(entityID)->second = curFloor; //update the entry inside the LUT to point to this floor
+            } 
+            //we've found the entity, return the floor it's on
+            return curFloor;
+        }
+    }
+    //if we didn't find it on this floor, check all subfloors
+    for (shared_ptr<Floor> subfloor : curFloor->subfloors) {
+        //recursive call to this function
+        try { //will throw an error if it fails
+            //will provide the correct floor if it succeeds
+            return manualFindFloorFromEntityID(entityID, subfloor);
+        } catch (const EntityNotFoundException& e) {} //ignore errors from subfloors until we've checked every subfloor branch
+    }
+    //if this floor and all subfloors haven't worked:
+    throw EntityNotFoundException("Error: Entity \"" + entityID + "\" could not be located."); //throw error
 }

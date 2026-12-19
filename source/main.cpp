@@ -1,5 +1,7 @@
 #include <iostream> //for cout
 #include <cstring> //for comparing strings
+#include <cstdlib> //for initializing rand
+#include <ctime> //for time()
 //#include <string> //for general string stuff
 using namespace std;
 
@@ -7,6 +9,8 @@ using namespace std;
 #include "terminals/all_terminals.h"
 
 int main(int argc, char* argv[]) {
+    //initialize rand() generator
+    srand(time(0));
 
     //branch functionality based on what flags were provided
     if (argc == 1) {

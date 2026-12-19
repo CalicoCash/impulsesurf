@@ -2,6 +2,7 @@
 #define IMPULSESURF_ENTITY_H
 
 #include <string> //for general string stuff
+#include <memory> //for shared_ptr
 using namespace std;
 
 #include "../event.h"
@@ -10,24 +11,34 @@ using namespace std;
 //abstract class for all entities
 //everything else that exists on the board inherits from here
 
-class Entity {
+enum class EntityType {
+    Program,
+    Netrunner, //ex. netrunners
+    Other,
+};
+
+class Entity : public enable_shared_from_this<Entity> {
     protected:
         string id; 
-        string followingID = "";
+        EntityType eType;
+        int team = 0;
+        shared_ptr<Entity> following = nullptr;
     public:
-        //constructor when not following something by default
-        Entity(string id_val)
-            : id(id_val) {}
+        //standard constructor 
+        Entity(string id_val, EntityType eType_val)
+            : id(id_val), eType(eType_val) {}
 
-        //constructor for when this entity is following something immediately when created
-        Entity(string id_val, string followingID_val)
-            : id(id_val), followingID(followingID_val) {}
+        //basic getters:
+        string getID() {return id;}
+        EntityType getEntityType() {return eType;}
+        int getTeam() {return team;}
+        shared_ptr<Entity> getFollowing() {return following;}
 
+        //functions that can be overloaded:
         virtual string getName() {return id;}
         virtual string getDescription() = 0;
-        virtual Event onTurn(Map cyberspace) {
-            return NothingEvent(id);
-        }
+        virtual Event onTurn(Map cyberspace) {return NothingEvent();}
+        
 };
 
 int d10();

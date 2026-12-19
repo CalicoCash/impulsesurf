@@ -3,7 +3,7 @@ using namespace std;
 
 #include "password.h"
 
-Password::Password(string s, string id) : Entity(id) {
+Password::Password(string s, string id) : Entity(id, EntityType::Other) {
     this->dv = stoi(s);
 }
 
