@@ -10,6 +10,7 @@ class Hellhound : public BlackICE {
     public:
         Hellhound(string s, string id);
         string getDescription() override;
+        shared_ptr<Event> badStuff(shared_ptr<Entity> target) override;
 };
 
 #endif

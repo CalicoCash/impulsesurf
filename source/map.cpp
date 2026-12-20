@@ -9,20 +9,21 @@ using namespace std;
 
 //constructor fills the LUT with initial values
 Map::Map(string mapName_val, shared_ptr<Floor> firstFloor_val) : mapName(mapName_val), firstFloor(firstFloor_val) {
-    fillLUT(firstFloor);
+    fillLUTs(firstFloor);
 }
 
-//traverses the whole map and fills the entity to floor LUT
+//traverses the whole map and fills the entity to floor LUT and the id to entity LUT
 //should be called once on the first floor when constructing the map
-void Map::fillLUT(shared_ptr<Floor> curFloor) {
+void Map::fillLUTs(shared_ptr<Floor> curFloor) {
     //log all entities in this floor
     for (shared_ptr<Entity> thisEntity : curFloor->entities) {
         entityFloorLUT.emplace(thisEntity->getID(), curFloor); //log that this entity lives on this floor
+        idToEntityLUT.emplace(thisEntity->getID(), thisEntity); //log that this entity corresponds with this ID
     }
     //repeat for all subfloors
     for (shared_ptr<Floor> subfloor : curFloor->subfloors) {
         //recursive call to this function
-        fillLUT(subfloor);
+        fillLUTs(subfloor);
     }
 }
 
@@ -103,6 +104,8 @@ shared_ptr<Floor> Map::findFloorFromEntity(shared_ptr<Entity> entityToFind) {
     //first, check if entityID is in the lookup table
     auto lutIt = entityFloorLUT.find(entityToFind->getID()); //try to find entityID in the LUT
     if (lutIt == entityFloorLUT.end()) { //if entityID wasn't found in the LUT:
+        //reasonably, this should never happen. entities should be added to the LUT when they're added to the map.
+        //in the offchance that someone messes up though, this logic is here as a safety
         //find it manually by traversing the map
         return manualFindFloorFromEntityID(entityToFind->getID(), firstFloor);
     }
@@ -111,7 +114,6 @@ shared_ptr<Floor> Map::findFloorFromEntity(shared_ptr<Entity> entityToFind) {
     //check if the entity actually does exist in that floor
     for (shared_ptr<Entity> thisEntity : allegedFloor->entities) { //check every entity in allegedFloor:
         if (thisEntity == entityToFind) { //if the entity does exist in this floor:
-            //TODO test that this works well, especially that == up there
             return allegedFloor; //the LUT did its job! return the floor where the entity is
         }
     }
@@ -157,5 +159,22 @@ shared_ptr<Floor> Map::manualFindFloorFromEntityID(string entityID, shared_ptr<F
         } catch (const EntityNotFoundException& e) {} //ignore errors from subfloors until we've checked every subfloor branch
     }
     //if this floor and all subfloors haven't worked:
-    throw EntityNotFoundException("Error: Entity \"" + entityID + "\" could not be located."); //throw error
+    throw EntityNotFoundException("Error: Entity \"" + entityID + "\" could not be located.\n"); //throw error
+}
+
+//function to add an entity to a floor in this map
+//ensures that all relevant LUTs are updated to know that this entity is here now
+void Map::addEntityToFloor(shared_ptr<Entity> entityToAdd, shared_ptr<Floor> floorForEntity) {
+    entityFloorLUT.emplace(entityToAdd->getID(), floorForEntity); //log that this entity lives on this floor
+    idToEntityLUT.emplace(entityToAdd->getID(), entityToAdd); //log that this entity corresponds with this ID
+    floorForEntity->entities.push_back(entityToAdd); //actually put the entity in the map
+    return;
+}
+
+shared_ptr<Entity> Map::getEntityFromID(string entityID) {
+    auto lutIt = idToEntityLUT.find(entityID); //try to find entityID in the LUT
+    if (lutIt == idToEntityLUT.end()) { //if entityID wasn't found in the LUT:
+        throw EntityNotFoundException("Error: Entity \"" + entityID + "\" does not exist in the idToEntity lookup table.\n"); //throw error
+    }
+    return lutIt->second; //if the entity was found: return it
 }

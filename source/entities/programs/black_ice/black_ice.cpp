@@ -4,21 +4,18 @@
 using namespace std;
 
 #include "black_ice.h"
-#include "../entity.h"
-#include "../../map.h"
+#include "../program.h"
+#include "../../entity.h"
+#include "../../../map.h"
 
-BlackICE::BlackICE(string id, BlackICEType biType_val, int per_val, int spd_val, int atk_val, int def_val, int rez_val) 
-    : Entity(id, EntityType::Program), biType(biType_val), per(per_val), spd(spd_val), atk(atk_val), def(def_val), rez(rez_val) {}
-
-Event BlackICE::onTurn(Map cyberspace) {
+shared_ptr<Event> BlackICE::onTurn(Map& cyberspace) {
     string infoText = ""; //will be filled up with lines as things progress. maybe.
 
     if (following == nullptr) { //if the black ice isn't already hot on something's tail
-        //check all entities on this floor for possible targets
-        shared_ptr<Floor> thisFloor = cyberspace.findFloorFromEntity(shared_from_this()); //find this floor on the map
-        shared_ptr<Entity> possibleTarget = findTarget(thisFloor->entities); //find possible target from this floor's entities
+        //check for possible targets
+        shared_ptr<Entity> possibleTarget = findTarget(cyberspace); //find possible target entity 
         if (possibleTarget == nullptr) { //if no valid target was found:
-            return NothingEvent(); //lie in wait
+            return make_shared<NothingEvent>(); //lie in wait
         } else { //if a valid target was found:
             following = possibleTarget; //attach to that target
             infoText += "black ice found a new toy!\n"; //TODO better text
@@ -59,13 +56,13 @@ Event BlackICE::onTurn(Map cyberspace) {
             } else { //if there are no enemy programs at all in the floor
                 //exit without attacking. print some info to the user, though
                 infoText += "i'm so very hungry...waiting for food...\n"; //TODO better text
-                return InfoEvent(shared_from_this(), infoText, nullptr);
+                return make_shared<InfoEvent>(shared_from_this(), infoText, nullptr);
             }
         }
     }
     int attackRoll = atk + d10(); //roll to attack!
     infoText += "black ice!! attacks!!\n"; //TODO better text
-    return AttackEvent(shared_from_this(), infoText, nullptr, attackRoll, FaceoffType::Turn, attackTarget); //attack that fool
+    return make_shared<AttackEvent>(shared_from_this(), infoText, nullptr, attackRoll, FaceoffType::Turn, attackTarget); //attack that fool
 
     //KNOWN BUGS:
     //if a black ICE fully kills its target, it will not attach to a new target until its next turn.
@@ -82,12 +79,14 @@ Event BlackICE::onTurn(Map cyberspace) {
     //lol, lmao. TODO this once i get around to responding to events
 }
 
-//looks for a possible target among a list of entities (typically the list of entities on the same floor as this one)
+//looks for a possible target on the floor that the black ICE is on
 //will only target entities on a different team than this black ICE
 //returns the target if it finds one, returns "" if it doesn't find any valid targets
 //antiPersonnel ICE will only search for Netrunner targets
 //antiProgram ICE will target both Programs and Netrunners (to attack their programs) 
-shared_ptr<Entity> BlackICE::findTarget(vector<shared_ptr<Entity>> entitiesHere) {
+shared_ptr<Entity> BlackICE::findTarget(Map& cyberspace) {
+    shared_ptr<Floor> thisFloor = cyberspace.findFloorFromEntity(shared_from_this()); //find this floor on the map
+    vector<shared_ptr<Entity>> entitiesHere = thisFloor->entities; //entities on this floor
     //loop through all entities looking for a target
     for (shared_ptr<Entity> thisEntity : entitiesHere) { //loop through all entities on this floor
         if (thisEntity->getTeam() != team) { //if the entity isn't on the same team (might be a valid target):
@@ -103,4 +102,42 @@ shared_ptr<Entity> BlackICE::findTarget(vector<shared_ptr<Entity>> entitiesHere)
     }
     //if no targets were found:
     return nullptr;
+}
+
+shared_ptr<Event> BlackICE::respondToEvent(shared_ptr<Event> eventHappening) {
+    //defending against incoming attack:
+    if (shared_ptr<AttackEvent> incAttack = dynamic_pointer_cast<AttackEvent>(eventHappening)) { //if someone is attacking:
+        if (incAttack->target == shared_from_this()) { //if they're attacking US:
+            int checkResult = d10(); //roll a d10. added to based on type of faceoff
+            string infoText = ""; //changes based on type of faceoff
+            //determine type of faceoff
+            if (incAttack->foType == FaceoffType::Ambush) { //someone is ambushing us
+                checkResult += spd; //add speed stat to check
+                infoText = "defending against ambush! got a " + to_string(checkResult) + "\n"; //TODO better text
+            } else if (incAttack->foType == FaceoffType::Turn) { //someone's attacking us normally on their turn
+                checkResult += def; //add defense stat to check
+                infoText = "defending against attack! got a " + to_string(checkResult) + "\n"; //TODO better text
+            } else if (incAttack->foType == FaceoffType::Slide) { //a netrunner is trying to slide away
+                checkResult += per; //add perception stat to check
+                infoText = "trying to keep track of netrunner! got a " + to_string(checkResult) + "\n"; //TODO better text
+            }
+            //return an event for defending 
+            return make_shared<DefendEvent>(shared_from_this(), infoText, nullptr, checkResult, incAttack->foType, incAttack); 
+        }
+    }
+    
+    //resolving finished faceoff:
+    if (shared_ptr<DefendEvent> oppDefense = dynamic_pointer_cast<DefendEvent>(eventHappening)) { //if someone is defending:
+        if (oppDefense->triggerEvent->instigator == shared_from_this()) { //if they're defending from US:
+            if (oppDefense->checkValue >= oppDefense->triggerEvent->checkValue) { //if their defense was equal or better than our attack:
+                //attack missed. tragic.
+                return make_shared<InfoEvent>(shared_from_this(), "i missed...\n", nullptr); //TODO better text
+            } else { //if our attack was better than their defense:
+                return badStuff(oppDefense->instigator); //they suffer the effect of this black ICE
+            }
+        }
+    }
+    
+    //if none of that happened, pass execution to superclass
+    return Program::respondToEvent(eventHappening);
 }

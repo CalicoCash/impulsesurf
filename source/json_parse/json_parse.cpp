@@ -1,7 +1,6 @@
 #include <string> //for general string stuff
 #include <memory> //for shared ptr
 #include <vector> //for vectors
-#include <stdexcept> //for custom exception throwing
 #include <fstream> //for reading files
 //json.hpp is a helluva file. compiling this cpp file will always take 10 billion years because of this
 //it's too convenient to not use, though. so i'm using it. boo hoo 5 extra seconds of compiling. 
@@ -10,7 +9,7 @@ using namespace std;
 using nlohmann::json;
 
 #include "json_parse.h"
-#include "../entities/entities.h"
+#include "../entities/entity.h"
 #include "../map.h"
 #include "../deck_widgets/widgets.h"
 #include "../cyberdeck.h"

@@ -21,7 +21,8 @@ struct Floor {
 struct Map {
     private:
         unordered_map<string, shared_ptr<Floor>> entityFloorLUT;
-        void fillLUT(shared_ptr<Floor> curFloor);
+        unordered_map<string, shared_ptr<Entity>> idToEntityLUT;
+        void fillLUTs(shared_ptr<Floor> curFloor);
         shared_ptr<Floor> manualFindFloorFromEntityID(string entityID, shared_ptr<Floor> curFloor);
     public:
         string mapName;
@@ -30,6 +31,8 @@ struct Map {
 
         string floors_string(string path);
         shared_ptr<Floor> findFloorFromEntity(shared_ptr<Entity> entityToFind);
+        void addEntityToFloor(shared_ptr<Entity> entityToAdd, shared_ptr<Floor> floorForEntity);
+        shared_ptr<Entity> getEntityFromID(string entityID);
 };
 
 class EntityNotFoundException : public runtime_error {

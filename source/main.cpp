@@ -16,7 +16,7 @@ int main(int argc, char* argv[]) {
     if (argc == 1) {
         //no flags: open the control terminal
         newTerminal("-control");
-        cout << "we did it\n";
+        cout << "new terminal opened\n";
     } else if (strcmp(argv[1], "-control") == 0) {
         //run control terminal code
         control_main();

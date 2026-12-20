@@ -9,24 +9,29 @@ using namespace std;
 #include "../map.h"
 
 //abstract class for all entities
-//everything else that exists on the board inherits from here
+//everything that exists on the board inherits from here
 
+//list of types of entities
 enum class EntityType {
-    Program,
-    Netrunner, //ex. netrunners
-    Other,
+    Program, //can be targeted by anti-program stuff
+    Netrunner, //can be targeted by anti-personnel stuff
+    Other, //cannot be traditionally targeted (ex. passwords, status effects)
 };
 
 class Entity : public enable_shared_from_this<Entity> {
     protected:
-        string id; 
-        EntityType eType;
-        int team = 0;
-        shared_ptr<Entity> following = nullptr;
+        string id; //unique identifier for this entity. no other entity should have the same id.
+        EntityType eType; //what type of entity this is
+        int team = 0; //the NET architecture is team 0. usually, netrunner is team 1. opposite teams try to stop each other. 
+        shared_ptr<Entity> following = nullptr; //if this entity is following another entity, it'll store a pointer to them here
     public:
         //standard constructor 
         Entity(string id_val, EntityType eType_val)
             : id(id_val), eType(eType_val) {}
+        
+        //full constructor
+        Entity(string id_val, EntityType eType_val, int team_val, shared_ptr<Entity> following_val)
+            : id(id_val), eType(eType_val), team(team_val), following(following_val) {}
 
         //basic getters:
         string getID() {return id;}
@@ -34,13 +39,27 @@ class Entity : public enable_shared_from_this<Entity> {
         int getTeam() {return team;}
         shared_ptr<Entity> getFollowing() {return following;}
 
+        void follow(shared_ptr<Entity> e) {following = e;}
+
         //functions that can be overloaded:
         virtual string getName() {return id;}
         virtual string getDescription() = 0;
-        virtual Event onTurn(Map cyberspace) {return NothingEvent();}
-        
+        virtual shared_ptr<Event> onTurn(Map& cyberspace) {return make_shared<NothingEvent>();}
+        virtual void modifyEvent(shared_ptr<Event> eventPending) {return;} //change or override the event before it happens
+        virtual shared_ptr<Event> respondToEvent(shared_ptr<Event> eventHappening); //react to the consequences of the event
 };
 
+//dice rolls:
 int d10();
+int nd6(int num);
+
+//casting strings to entities:
+shared_ptr<Entity> strToEntity(string name);
+
+class EntityParseException : public runtime_error {
+    public:
+        explicit EntityParseException(const string& message)
+            : runtime_error(message) {}
+};
 
 #endif
