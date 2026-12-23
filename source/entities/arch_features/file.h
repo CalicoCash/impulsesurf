@@ -4,9 +4,9 @@
 #include <string>
 using namespace std;
 
-#include "../entity.h"
+#include "arch_feature.h"
 
-class File : public Entity {
+class File : public ArchFeature {
     private: 
         int dv;
     public:

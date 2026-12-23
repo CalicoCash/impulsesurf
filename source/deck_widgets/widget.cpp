@@ -4,8 +4,9 @@
 #include <memory> // shared ptr & make_shared
 using namespace std;
 
-//includes all the headers from every widget automatically
-#include "widgets.h"
+#include "widget.h"
+//all widgets (the IWYU pragma is to get clangd to stop yelling at me):
+#include "programs/all_programs.h" // IWYU pragma: keep
 
 shared_ptr<Widget> strToWidget(string name) {
     //lookup table mapping strings to constructor functions for entities

@@ -2,8 +2,9 @@
 using namespace std;
 
 #include "file.h"
+#include "arch_feature.h"
 
-File::File(string s, string id) : Entity(id, EntityType::Other) {
+File::File(string s, string id) : ArchFeature(id) {
     this->dv = stoi(s);
 }
 

@@ -4,9 +4,9 @@
 #include <string>
 using namespace std;
 
-#include "../entity.h"
+#include "arch_feature.h"
 
-class Root : public Entity {
+class Root : public ArchFeature {
     public:
         Root(string s, string id);
         string getDescription() override;

@@ -12,7 +12,7 @@ shared_ptr<Event> Program::respondToEvent(shared_ptr<Event> eventHappening) {
             string infoText = "rez dropped from " + to_string(rez) + " to " + to_string(rez - someoneDamaged->damage) + "!"; //TODO better text
             rez -= someoneDamaged->damage; //update rez after being damaged
             if (rez > 0) { //if still alive:
-                return make_shared<InfoEvent>(shared_from_this(), infoText, nullptr);
+                return make_shared<InfoEvent>(shared_from_this(), infoText);
             } else { //if rez dropped to 0 or lower:
                 if (someoneDamaged->destroyOnDerezz == false) { 
                     //derezz normally

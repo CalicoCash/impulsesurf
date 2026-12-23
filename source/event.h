@@ -11,8 +11,8 @@ using namespace std;
 struct Event {
     shared_ptr<Entity> instigator;
     string infoText;
-    function<Event(Map)> nextAction; //can be nullptr
-    Event(shared_ptr<Entity> instigator_val, string infoText_val, function<Event(Map)> nextAction_val)
+    function<shared_ptr<Event>(Map&)> nextAction; //can be nullptr
+    Event(shared_ptr<Entity> instigator_val, string infoText_val, function<shared_ptr<Event>(Map&)> nextAction_val)
         : instigator(instigator_val), infoText(infoText_val), nextAction(nextAction_val) {}
     //virtual destructor (needed so we can cast pointers to subclasses...for some reason.)
     virtual ~Event() = default;
@@ -20,28 +20,28 @@ struct Event {
 
 //moving:
 struct MoveEvent : public Event {
-    MoveEvent(shared_ptr<Entity> instigator, string infoText, function<Event(Map)> nextAction)
+    MoveEvent(shared_ptr<Entity> instigator, string infoText, function<shared_ptr<Event>(Map&)> nextAction)
         : Event(instigator, infoText, nextAction) {}
 };
 struct MoveUpEvent : public MoveEvent {
-    MoveUpEvent(shared_ptr<Entity> instigator, string infoText, function<Event(Map)> nextAction)
+    MoveUpEvent(shared_ptr<Entity> instigator, string infoText, function<shared_ptr<Event>(Map&)> nextAction)
         : MoveEvent(instigator, infoText, nextAction) {}
 };
 struct MoveDownEvent : public MoveEvent {
-    int direction; //0=a, 1=b, 2=c, etc.
-    MoveDownEvent(shared_ptr<Entity> instigator, string infoText, function<Event(Map)> nextAction, int direction_val)
+    size_t direction; //0=a, 1=b, 2=c, etc.
+    MoveDownEvent(shared_ptr<Entity> instigator, string infoText, function<shared_ptr<Event>(Map&)> nextAction, size_t direction_val)
         : MoveEvent(instigator, infoText, nextAction), direction(direction_val) {}
 };
 struct BlockMoveEvent : public Event {
     shared_ptr<Entity> target;
-    BlockMoveEvent(shared_ptr<Entity> instigator, string infoText, function<Event(Map)> nextAction, shared_ptr<Entity> target_val)
+    BlockMoveEvent(shared_ptr<Entity> instigator, string infoText, function<shared_ptr<Event>(Map&)> nextAction, shared_ptr<Entity> target_val)
         : Event(instigator, infoText, nextAction), target(target_val) {}
 };
 
 //checks:
 struct CheckEvent : public Event {
     int checkValue;
-    CheckEvent(shared_ptr<Entity> instigator, string infoText, function<Event(Map)> nextAction, int checkValue_val)
+    CheckEvent(shared_ptr<Entity> instigator, string infoText, function<shared_ptr<Event>(Map&)> nextAction, int checkValue_val)
         : Event(instigator, infoText, nextAction), checkValue(checkValue_val) {}
 };
 
@@ -55,22 +55,25 @@ enum class FaceoffType {
 };
 struct FaceoffEvent : public CheckEvent {
     FaceoffType foType;
-    FaceoffEvent(shared_ptr<Entity> instigator, string infoText, function<Event(Map)> nextAction, int checkValue, FaceoffType foType_val)
+    FaceoffEvent(shared_ptr<Entity> instigator, string infoText, function<shared_ptr<Event>(Map&)> nextAction, int checkValue, FaceoffType foType_val)
         : CheckEvent(instigator, infoText, nextAction, checkValue), foType(foType_val) {}
 };
 struct AttackEvent : public FaceoffEvent {
     shared_ptr<Entity> target;
-    AttackEvent(shared_ptr<Entity> instigator, string infoText, function<Event(Map)> nextAction, int checkValue, FaceoffType foType, shared_ptr<Entity> target_val)
+    AttackEvent(shared_ptr<Entity> instigator, string infoText, function<shared_ptr<Event>(Map&)> nextAction, int checkValue, FaceoffType foType, shared_ptr<Entity> target_val)
         : FaceoffEvent(instigator, infoText, nextAction, checkValue, foType), target(target_val) {}
 };
 struct DefendEvent : public FaceoffEvent {
     shared_ptr<AttackEvent> triggerEvent;
-    DefendEvent(shared_ptr<Entity> instigator, string infoText, function<Event(Map)> nextAction, int checkValue, FaceoffType foType, shared_ptr<AttackEvent> triggerEvent_val)
-        : FaceoffEvent(instigator, infoText, nextAction, checkValue, foType), triggerEvent(triggerEvent_val) {}
+    DefendEvent(shared_ptr<Entity> instigator, string infoText, function<shared_ptr<Event>(Map&)> nextAction, int checkValue, shared_ptr<AttackEvent> triggerEvent_val)
+        : FaceoffEvent(instigator, infoText, nextAction, checkValue, triggerEvent_val->foType), triggerEvent(triggerEvent_val) {}
 };
 //other checks
-struct BackdoorEvent : public CheckEvent {};
-//TODO the rest of these
+struct BackdoorEvent : public CheckEvent {
+    BackdoorEvent(shared_ptr<Entity> instigator, string infoText, function<shared_ptr<Event>(Map&)> nextAction, int checkValue)
+        : CheckEvent(instigator, infoText, nextAction, checkValue) {}
+};
+//TODO the rest of these, like pathfinder or eye-dee
 
 //event that damages an entity
 struct DamageEvent : public Event {
@@ -89,8 +92,8 @@ struct EntitySpawnFollowingEvent : public EntitySpawnEvent {
 
 //event that only serves to print some info:
 struct InfoEvent : public Event {
-    InfoEvent(shared_ptr<Entity> instigator, string infoText, function<Event(Map)> nextAction)
-        : Event(instigator, infoText, nextAction) {}
+    InfoEvent(shared_ptr<Entity> instigator, string infoText)
+        : Event(instigator, infoText, nullptr) {}
 };
 
 //event for doing nothing:
@@ -102,11 +105,11 @@ struct NothingEvent : public Event {
 
 //events for dying:
 struct DerezzedEvent : public Event {
-    DerezzedEvent(shared_ptr<Entity> instigator, string infoText, function<Event(Map)> nextAction)
+    DerezzedEvent(shared_ptr<Entity> instigator, string infoText, function<shared_ptr<Event>(Map&)> nextAction)
         : Event(instigator, infoText, nextAction) {}
 };
 struct DestroyedEvent : public Event {
-    DestroyedEvent(shared_ptr<Entity> instigator, string infoText, function<Event(Map)> nextAction)
+    DestroyedEvent(shared_ptr<Entity> instigator, string infoText, function<shared_ptr<Event>(Map&)> nextAction)
         : Event(instigator, infoText, nextAction) {}
 };
 //TODO dying for netrunners

@@ -13,8 +13,11 @@ struct Cyberdeck {
     int interface;
     vector<shared_ptr<Widget>> widgets;
 
+    //regular constructor
     Cyberdeck(string deckName_val, int interface_val, vector<shared_ptr<Widget>> widgets_val)
         : deckName(deckName_val), interface(interface_val), widgets(widgets_val) {}
+    //null constructor
+    Cyberdeck() {}
 };
 
 #endif

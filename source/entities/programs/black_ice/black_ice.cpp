@@ -1,6 +1,7 @@
 #include <string>
 #include <vector>
 #include <memory>
+#include <cstdlib> //for rand()
 using namespace std;
 
 #include "black_ice.h"
@@ -48,6 +49,7 @@ shared_ptr<Event> BlackICE::onTurn(Map& cyberspace) {
             }
             if (!programsOnNetrunner.empty()) { //prioritize targeting programs attached to our netrunner, if they exist
                 //attack random program attached to netrunner
+                attackTarget = programsOnNetrunner[rand() % programsOnNetrunner.size()];
             } else if (!programsNotOnNetrunner.empty()) { //if there aren't programs on the netrunner, but there are other programs:
                 //un-attach from the netrunner, follow the first new program and attack it
                 following = programsNotOnNetrunner[0]; //follow new program
@@ -56,7 +58,7 @@ shared_ptr<Event> BlackICE::onTurn(Map& cyberspace) {
             } else { //if there are no enemy programs at all in the floor
                 //exit without attacking. print some info to the user, though
                 infoText += "i'm so very hungry...waiting for food...\n"; //TODO better text
-                return make_shared<InfoEvent>(shared_from_this(), infoText, nullptr);
+                return make_shared<InfoEvent>(shared_from_this(), infoText);
             }
         }
     }
@@ -105,7 +107,7 @@ shared_ptr<Entity> BlackICE::findTarget(Map& cyberspace) {
 }
 
 shared_ptr<Event> BlackICE::respondToEvent(shared_ptr<Event> eventHappening) {
-    //defending against incoming attack:
+    //defending against incoming attack (or recognizing completed ambush):
     if (shared_ptr<AttackEvent> incAttack = dynamic_pointer_cast<AttackEvent>(eventHappening)) { //if someone is attacking:
         if (incAttack->target == shared_from_this()) { //if they're attacking US:
             int checkResult = d10(); //roll a d10. added to based on type of faceoff
@@ -122,7 +124,10 @@ shared_ptr<Event> BlackICE::respondToEvent(shared_ptr<Event> eventHappening) {
                 infoText = "trying to keep track of netrunner! got a " + to_string(checkResult) + "\n"; //TODO better text
             }
             //return an event for defending 
-            return make_shared<DefendEvent>(shared_from_this(), infoText, nullptr, checkResult, incAttack->foType, incAttack); 
+            return make_shared<DefendEvent>(shared_from_this(), infoText, nullptr, checkResult, incAttack); 
+        } else if (incAttack->instigator == shared_from_this()) { //if WE are the one attacking someone:
+            ambushing = false; //disable the ambushing flag
+            //this allows us to ambush again next time something rolls up on this block
         }
     }
     
@@ -131,7 +136,7 @@ shared_ptr<Event> BlackICE::respondToEvent(shared_ptr<Event> eventHappening) {
         if (oppDefense->triggerEvent->instigator == shared_from_this()) { //if they're defending from US:
             if (oppDefense->checkValue >= oppDefense->triggerEvent->checkValue) { //if their defense was equal or better than our attack:
                 //attack missed. tragic.
-                return make_shared<InfoEvent>(shared_from_this(), "i missed...\n", nullptr); //TODO better text
+                return make_shared<InfoEvent>(shared_from_this(), "i missed...\n"); //TODO better text
             } else { //if our attack was better than their defense:
                 return badStuff(oppDefense->instigator); //they suffer the effect of this black ICE
             }
@@ -140,4 +145,57 @@ shared_ptr<Event> BlackICE::respondToEvent(shared_ptr<Event> eventHappening) {
     
     //if none of that happened, pass execution to superclass
     return Program::respondToEvent(eventHappening);
+}
+
+//ambush logic
+shared_ptr<Event> BlackICE::respondToEntityMovingHere(shared_ptr<Entity> entityMovingHere, Map& cyberspace) {
+    if (following == nullptr) { //only ambush when lying in wait and not actively hunting something
+        if (ambushing == false) { //only ambush if not immediately ambushing anyone else right now 
+            if (entityMovingHere->getTeam() != team) { //if they're on the enemy team:
+                //if they're a netrunner (everyone attacks netrunners) or they're a program and this black ice is anti-program:
+                if ((entityMovingHere->getEntityType() == EntityType::Netrunner) || 
+                ((entityMovingHere->getEntityType() == EntityType::Program) && (biType == BlackICEType::AntiProgram))) { 
+                    ambushing = true; //set ambushing flag, to be disabled after the ambush takes place
+                    following = entityMovingHere; //attach to the thing we're ambushing
+                    //figure out precisely what we need to attack
+                    shared_ptr<Entity> attackTarget = nullptr; //will be changed by the following logic
+                    if (biType == BlackICEType::AntiPersonnel) { //if anti-personnel:
+                        attackTarget = entityMovingHere; //attack what came here. has to be a netrunner if we ambushed it. 
+                    } else if (biType == BlackICEType::AntiProgram) { //if anti-program:
+                        if (entityMovingHere->getEntityType() == EntityType::Program) { //if we're ambushing a program:
+                            attackTarget = entityMovingHere; //attack the program we're ambushing
+                        } else if (entityMovingHere->getEntityType() == EntityType::Netrunner) { //if we're ambushing a netrunner:
+                            //find all programs attached to the netrunner, attack one at random. 
+                            //look through all entities on this floor
+                            vector<shared_ptr<Entity>> entitiesOnThisFloor = cyberspace.findFloorFromEntity(shared_from_this())->entities;
+                            vector<shared_ptr<Entity>> programsOnNetrunner; //fills with values in the for loop
+                            for (shared_ptr<Entity> thisEntity : entitiesOnThisFloor) { //for each entity on this floor:
+                                if ((thisEntity->getTeam() != team) //if the entity is on a different team...
+                                && (thisEntity->getEntityType() == EntityType::Program) //and is a program...
+                                && (thisEntity->getFollowing() == entityMovingHere)) { //and is following the netrunner we're ambushing...
+                                    programsOnNetrunner.push_back(thisEntity); //add to the list of possible targets
+                                }
+                            }
+                            //now, programsOnNetrunner is full of all the programs currently following the netrunner
+                            if (!programsOnNetrunner.empty()) { //if the netrunner has programs to attack:
+                                //attack random program attached to netrunner
+                                attackTarget = programsOnNetrunner[rand() % programsOnNetrunner.size()];
+                            } else { //if there are no programs on the netrunner to attack:
+                                return make_shared<InfoEvent>(shared_from_this(), "black ICE tries to ambush, but there are no programs!\n");
+                            }
+                        } //we wouldn't ambush something that's neither netrunner nor program, so one of those if statements always executes
+                    } //black ICE must be either antipersonnel or antiprogram, so one of those if statements always executes
+                    //attackTarget should have a non-null value now
+
+                    string infoText = "get ambushed, nerd!\n";
+                    int ambushRoll = spd + d10(); //roll speed to ambush!
+                    //return the attackEvent
+                    return make_shared<AttackEvent>(shared_from_this(), infoText, nullptr, ambushRoll, FaceoffType::Ambush, attackTarget); 
+                }
+            }
+        }
+    }
+    
+    //if the above conditions were not met, no ambush takes place
+    return make_shared<NothingEvent>();
 }

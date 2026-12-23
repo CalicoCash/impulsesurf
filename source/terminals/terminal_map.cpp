@@ -3,8 +3,9 @@ using namespace std;
 
 #include "terminal_map.h"
 
-void map_main() {
+int map_main() {
     cout << "this is the map display!\n";
     string inp;
     getline(cin, inp);
+    return 0;
 }

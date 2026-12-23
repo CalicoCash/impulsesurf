@@ -11,5 +11,5 @@ string Hellhound::getDescription() {
 }
 
 shared_ptr<Event> Hellhound::badStuff(shared_ptr<Entity> target) {
-    return make_shared<NothingEvent>(); //TODO fix
+    return make_shared<InfoEvent>(shared_from_this(), "this is where you would take damage. TODO\n"); //TODO fix
 }

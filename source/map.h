@@ -11,11 +11,18 @@ using namespace std;
 #include "entities/entity_fwd.h"
 
 struct Floor {
-    string floorName;
-    vector<shared_ptr<Entity>> entities;
-    vector<shared_ptr<Floor>> subfloors;
-    Floor(string floorName_val, vector<shared_ptr<Entity>> entities_val, vector<shared_ptr<Floor>> subfloors_val)
-        : floorName(floorName_val), entities(entities_val), subfloors(subfloors_val) {}
+    private:
+        int level;
+        string suffix;
+    public:
+        vector<shared_ptr<Entity>> entities;
+        vector<shared_ptr<Floor>> subfloors;
+        Floor(int level_val, string suffix_val, vector<shared_ptr<Entity>> entities_val, vector<shared_ptr<Floor>> subfloors_val)
+            : level(level_val), suffix(suffix_val), entities(entities_val), subfloors(subfloors_val) {}
+
+        string getName();
+        int getLevel() {return level;}
+        string getSuffix() {return suffix;}
 };
 
 struct Map {
@@ -27,17 +34,27 @@ struct Map {
     public:
         string mapName;
         shared_ptr<Floor> firstFloor;
+        //regular constructor:
         Map(string mapName_val, shared_ptr<Floor> firstFloor_val);
+        Map();
 
         string floors_string(string path);
         shared_ptr<Floor> findFloorFromEntity(shared_ptr<Entity> entityToFind);
         void addEntityToFloor(shared_ptr<Entity> entityToAdd, shared_ptr<Floor> floorForEntity);
         shared_ptr<Entity> getEntityFromID(string entityID);
+        shared_ptr<Floor> getFloor(int level, string suffix);
+        void updateEntityFloorLUT(string entityID, shared_ptr<Floor> newFloor);
 };
 
 class EntityNotFoundException : public runtime_error {
     public:
         explicit EntityNotFoundException(const string& message)
+            : runtime_error(message) {}
+};
+
+class FloorNotFoundException : public runtime_error {
+    public:
+        explicit FloorNotFoundException(const string& message)
             : runtime_error(message) {}
 };
 

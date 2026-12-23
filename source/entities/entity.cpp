@@ -43,13 +43,15 @@ shared_ptr<Event> Entity::respondToEvent(shared_ptr<Event> eventHappening) {
             if (following != nullptr) { //if we were following someone:
                 following = nullptr; //can't follow them anymore, we were blocked
                 //let the player know that this entity can't follow anymore
-                return make_shared<InfoEvent>(shared_from_this(), "lost the trail...\n", nullptr); //TODO better text
+                return make_shared<InfoEvent>(shared_from_this(), "lost the trail...\n"); //TODO better text
             }
         }
     }
     //if none of those happened, we do nothing
     return make_shared<NothingEvent>();
 }
+
+
 
 //lookup table mapping strings to constructor functions for entities
 //since constructor funtions are weird, each of them is wrapped in a lambda function
@@ -72,6 +74,7 @@ static unordered_map<string, int> entityNumInstances = []() { //constructed via 
     return map; //pass the value back out
 }(); //immediately call the above lambda function
 
+//makes an entity from a string
 shared_ptr<Entity> strToEntity(string name) {
     string s = ""; //parameters for the Entity constructor
     //if the name has a hyphen in it (ex. Password-8), remove everything after the hyphen

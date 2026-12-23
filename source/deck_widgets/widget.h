@@ -2,6 +2,8 @@
 #define IMPULSESURF_WIDGET_H
 
 #include <string> //for general string stuff
+#include <memory>
+#include <stdexcept>
 using namespace std;
 
 //abstract class for all entities
@@ -12,13 +14,19 @@ class Widget {
         //string name;
         //int health;
     public:
-        //constructor? maybe?
-        //Entity(string name_val, int health_val) 
-        //    : name(name_val), health(health_val) {}
         Widget() {}
 
         virtual string getName() = 0;
         virtual string getDescription() = 0;
+};
+
+//turn a string into a widget
+shared_ptr<Widget> strToWidget(string name);
+
+class WidgetParseException : public runtime_error {
+    public:
+        explicit WidgetParseException(const string& message)
+            : runtime_error(message) {}
 };
 
 #endif

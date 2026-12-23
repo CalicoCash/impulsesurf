@@ -11,7 +11,7 @@ using nlohmann::json;
 #include "json_parse.h"
 #include "../entities/entity.h"
 #include "../map.h"
-#include "../deck_widgets/widgets.h"
+#include "../deck_widgets/widget.h"
 #include "../cyberdeck.h"
 
 //expects full filename
@@ -76,7 +76,7 @@ Map parseJsonFileToMap(string fileName) {
 //if calling on the firstFloor of a map, use 0 for floorNumber and "" for floorSuffix
 //can throw the JsonReadExceptions. handle those if you're calling it
 shared_ptr<Floor> parseJsonToFloor(json& floorData, int floorNumber, string floorSuffix) {
-    //assemble name for floor
+    //assemble name for floor (for debug messages only, not actually useful if everything goes right)
     string floorName = to_string(floorNumber) + floorSuffix;
 
     //check if the entities and subfloors attributes actually exist
@@ -120,7 +120,7 @@ shared_ptr<Floor> parseJsonToFloor(json& floorData, int floorNumber, string floo
 
     //if all goes well, entities and subfloors will be filled with values by now
     //make the floor object and return it
-    return make_shared<Floor>(floorName, entities, subfloors);
+    return make_shared<Floor>(floorNumber, floorSuffix, entities, subfloors);
 }
 
 Cyberdeck parseJsonFileToCyberdeck(string fileName) {

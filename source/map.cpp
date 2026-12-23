@@ -7,10 +7,18 @@ using namespace std;
 #include "map.h"
 #include "entities/entity.h"
 
+//simple name getter for floor based on level and suffix
+string Floor::getName() {
+    return to_string(level) + suffix;
+}
+
 //constructor fills the LUT with initial values
 Map::Map(string mapName_val, shared_ptr<Floor> firstFloor_val) : mapName(mapName_val), firstFloor(firstFloor_val) {
     fillLUTs(firstFloor);
 }
+
+//null constructor:
+Map::Map() {}
 
 //traverses the whole map and fills the entity to floor LUT and the id to entity LUT
 //should be called once on the first floor when constructing the map
@@ -30,6 +38,7 @@ void Map::fillLUTs(shared_ptr<Floor> curFloor) {
 //returns a string showing one path downward through this map
 //defaults to taking only the "a" branches, but that can be changed with the "path" parameter
 //ex. providing "b" to path means it will branch to b at the first crossroads. afterwards, it takes all the a paths. 
+//TODO: make it work with entity printOrderPriority
 string Map::floors_string(string path) {
     //"s" will be filled up with data over the course ofthis function, 
     // and eventually will be the return value at the very end
@@ -47,9 +56,8 @@ string Map::floors_string(string path) {
     shared_ptr<Floor> curFloor = firstFloor; //start at the top of the arch
     int branchesTaken = 0; //index variable for pathBranches. iterates every time a branch is taken
     while (1) {
-        //TODO: make spacing dependent on character amount within the thingy
         //add this floor's data to the string
-        s += spaced_line("Floor " + curFloor->floorName); //name of the floor at the top
+        s += spaced_line("Floor " + curFloor->getName()); //name of the floor at the top
         for (size_t i = 0; i < curFloor->entities.size(); i++) { //print all entities in the floor
             //TODO: way for entities to be unimportant
             s += curFloor->entities[i]->getName() + "\n";
@@ -105,6 +113,7 @@ shared_ptr<Floor> Map::findFloorFromEntity(shared_ptr<Entity> entityToFind) {
     auto lutIt = entityFloorLUT.find(entityToFind->getID()); //try to find entityID in the LUT
     if (lutIt == entityFloorLUT.end()) { //if entityID wasn't found in the LUT:
         //reasonably, this should never happen. entities should be added to the LUT when they're added to the map.
+        //TODO warn if this happens
         //in the offchance that someone messes up though, this logic is here as a safety
         //find it manually by traversing the map
         return manualFindFloorFromEntityID(entityToFind->getID(), firstFloor);
@@ -130,6 +139,7 @@ shared_ptr<Floor> Map::findFloorFromEntity(shared_ptr<Entity> entityToFind) {
 
     //last resort: search ALL the floors one by one to try to find this entity in the map
     //ideally, this almost never runs. 
+    //TODO warn if this happens
     return manualFindFloorFromEntityID(entityToFind->getID(), firstFloor); //if this fails, it'll throw an EntityNotFoundException
 }
 
@@ -171,10 +181,68 @@ void Map::addEntityToFloor(shared_ptr<Entity> entityToAdd, shared_ptr<Floor> flo
     return;
 }
 
+//finds an entity object within the map by searching up its ID
+//O(1) execution, because it just uses a LUT that should always be correct
+//if the entity wasn't found, throws an EntityNotFoundException
 shared_ptr<Entity> Map::getEntityFromID(string entityID) {
     auto lutIt = idToEntityLUT.find(entityID); //try to find entityID in the LUT
     if (lutIt == idToEntityLUT.end()) { //if entityID wasn't found in the LUT:
         throw EntityNotFoundException("Error: Entity \"" + entityID + "\" does not exist in the idToEntity lookup table.\n"); //throw error
     }
     return lutIt->second; //if the entity was found: return it
+}
+
+//returns a floor on the map. 
+//goes down "level" times. at crossroads, reffers to "suffix" for directions. 
+//suffix can be longer than necessary, but cannot be shorter than necessary.
+//if the floor doesn't exist, throws a FloorNotFoundException
+shared_ptr<Floor> Map::getFloor(int level, string suffix) {
+    if (level < 0) {
+        throw FloorNotFoundException("Error: floor level \""+to_string(level)+"\" illegal. Level cannot be negative.\n");
+    }
+    //figure out the path we should take from suffix
+    int crossroadsPathsLen = suffix.length();
+    int crossroadsPaths[crossroadsPathsLen]; //array of ints, each representing a direction to take at a crossroads
+    for (int i = 0; i < crossroadsPathsLen; i++) {
+        char c = suffix[i]; //get character at index i of suffix
+        int direction = c - 'a'; //turn that character into an integer (a=0, b=1, c=2, etc)
+        crossroadsPaths[i] = direction; //store that in crossroadsPaths
+    }
+    //crossoradsPaths is now filled with values
+
+    shared_ptr<Floor> curFloor = firstFloor;
+    int crossroadsIndex = 0;
+    //loop, descending one floor per loop, until reaching the desired depth
+    while (curFloor->getLevel() < level) { 
+        int numSubfloors = curFloor->subfloors.size();
+        if (numSubfloors == 0) { //no floors below:
+            //can't progress further, throw an error
+            throw FloorNotFoundException("Error when finding floor " + to_string(level) + suffix + 
+                ": No floors found below " + curFloor->getName()+"\n");
+        } else if (numSubfloors == 1) { //one floor below:
+            curFloor = curFloor->subfloors[0]; //go to that one floor
+        } else { //multiple floors below:
+            if (crossroadsIndex >= crossroadsPathsLen) { //if there are no more specified directions:
+                //throw an error asking for more direction specifications
+                throw FloorNotFoundException("Error when finding floor " + to_string(level) + suffix + 
+                    ": " + curFloor->getName() + " has branching paths below, but the suffix provided was only " + suffix+"\n");
+            }
+            int suggestedPath = crossroadsPaths[crossroadsIndex]; //path that we should take
+            if (suggestedPath >= numSubfloors) { //if the suggested path doesn't exist:
+                char pathAsChar = suggestedPath + 'a';
+                throw FloorNotFoundException("Error when finding floor " + to_string(level) + suffix + 
+                ": path " + to_string(pathAsChar) + "does not exist below floor " + curFloor->getName()+"\n");
+            }
+            //if there are no problems:
+            curFloor = curFloor->subfloors[suggestedPath]; //take the suggested path downwards
+            crossroadsIndex++; //increment the index for what paths to take
+        }
+    }
+    //at the end of the loop, we've descended far enough to get to the required floor, taking all necessary paths to get there
+    return curFloor; 
+}
+
+//update the known position of an entity in the entityFloorLUT
+void Map::updateEntityFloorLUT(string entityID, shared_ptr<Floor> newFloor) {
+    entityFloorLUT.find(entityID)->second = newFloor;
 }
