@@ -1,14 +1,14 @@
-#ifndef IMPULSESURF_SWORD_H
-#define IMPULSESURF_SWORD_H
+#ifndef IMPULSESURF_WORM_H
+#define IMPULSESURF_WORM_H
 
 #include <string>
 using namespace std;
 
-#include "../widget.h"
+#include "spawner.h"
 
-class Sword : public Widget {
+class Worm : public Spawner {
     public:
-        Sword();
+        Worm();
         string getDescription() override;
         string getName() override;
 };

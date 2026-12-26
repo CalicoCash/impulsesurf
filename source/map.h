@@ -34,11 +34,13 @@ struct Map {
     public:
         string mapName;
         shared_ptr<Floor> firstFloor;
+        string viewPath = ""; //the path through the branches of the map that we're looking at
         //regular constructor:
         Map(string mapName_val, shared_ptr<Floor> firstFloor_val);
         Map();
 
-        string floors_string(string path);
+        string floors_string();
+        shared_ptr<Floor> floorBelowFromPath(shared_ptr<Floor> curFloor, string path);
         shared_ptr<Floor> findFloorFromEntity(shared_ptr<Entity> entityToFind);
         void addEntityToFloor(shared_ptr<Entity> entityToAdd, shared_ptr<Floor> floorForEntity);
         shared_ptr<Entity> getEntityFromID(string entityID);
@@ -55,6 +57,12 @@ class EntityNotFoundException : public runtime_error {
 class FloorNotFoundException : public runtime_error {
     public:
         explicit FloorNotFoundException(const string& message)
+            : runtime_error(message) {}
+};
+
+class MalformedPathException : public runtime_error {
+    public:
+        explicit MalformedPathException(const string& message)
             : runtime_error(message) {}
 };
 

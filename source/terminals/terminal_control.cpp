@@ -21,12 +21,12 @@ int control_main() {
 
     //parse json files into objects:
     Map arch;
-    Cyberdeck deck;
+    Cyberdeck deckParsed;
     try {
         //parse map
         arch = parseJsonFileToMap("test");
         //parse cyberdeck
-        deck = parseJsonFileToCyberdeck("zachary");
+        deckParsed = parseJsonFileToCyberdeck("zachary");
     } catch (const JsonReadException& e) { //if the parse failed:
         cerr << e.what(); //print error
         string inp; //wait for line so user can see error
@@ -35,14 +35,16 @@ int control_main() {
     }    
 
     //add player to top of map
-    shared_ptr<Entity> playerEntity = make_shared<Player>(deck.deckName, deck.interface, 40);
+    shared_ptr<Entity> playerEntity = make_shared<Player>(deckParsed.deckName, deckParsed.interface, 40, deckParsed.widgets);
     arch.addEntityToFloor(playerEntity, arch.firstFloor);
     
     //start playing the game!!
-    //string result = runInitiativeLoop(arch, deck);
+    //string result = runInitiativeLoop(arch);
 
-    cout << arch.floors_string("");
-
+    arch.viewPath = "a";
+    //cout << arch.floors_string();
+    cout << arch.getFloor(1, "a")->entities[0]->getName();
+    /*
     shared_ptr<Entity> hellhoundzero = arch.getEntityFromID("Hellhound");
     deque<shared_ptr<Entity>> dummyInitiative;
     //eventHandler(hellhoundzero->onTurn(arch), arch, dummyInitiative);
@@ -56,11 +58,12 @@ int control_main() {
     eventHandler(make_shared<MoveDownEvent>(playerEntity, "moving down\n", nullptr, 0), arch, dummyInitiative);
     eventHandler(make_shared<MoveUpEvent>(playerEntity, "moving up\n", nullptr), arch, dummyInitiative);
     eventHandler(make_shared<MoveDownEvent>(playerEntity, "moving down\n", nullptr, 0), arch, dummyInitiative);
-
+    */
     //cave johnson, we're done here.
     string inp;
     getline(cin, inp);
     return 0;
+    
 }
 
 //fills the initiative queue (passed by reference) by traversing all the floors
@@ -81,7 +84,7 @@ void fillInitiativeQueue(deque<shared_ptr<Entity>>& initiativeQueue, shared_ptr<
     }
 }
 
-string runInitiativeLoop(Map& arch, Cyberdeck& deck) {
+string runInitiativeLoop(Map& arch) {
     //create beginning initiative queue
     deque<shared_ptr<Entity>> initiaiveQueue;
     fillInitiativeQueue(initiaiveQueue, arch.firstFloor);

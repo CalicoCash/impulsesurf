@@ -8,7 +8,7 @@ using namespace std;
 
 class Player : public Netrunner {
     public:
-        Player(string name, int interface, int health); //constructor doesn't follow typical pattern. special case for Players.
+        Player(string name, int interface, int health,  vector<shared_ptr<Widget>> deck); //constructor doesn't follow typical pattern. special case for Players.
         string getDescription() override;
 };
 

@@ -36,26 +36,18 @@ void Map::fillLUTs(shared_ptr<Floor> curFloor) {
 }
 
 //returns a string showing one path downward through this map
-//defaults to taking only the "a" branches, but that can be changed with the "path" parameter
-//ex. providing "b" to path means it will branch to b at the first crossroads. afterwards, it takes all the a paths. 
+//defaults to taking only the "a" branches, but that can be changed by changing this map's viewPath
+//ex. viewPath being "b" means it will branch to b at the first crossroads. afterwards, it takes all the 'a' paths. 
 //TODO: make it work with entity printOrderPriority
-string Map::floors_string(string path) {
+string Map::floors_string() {
     //"s" will be filled up with data over the course ofthis function, 
     // and eventually will be the return value at the very end
     string s = ""; 
     s += mapName + "\n"; //name of the architecture
 
-    //convert "path" to easier to work with data
-    int pathSize = path.length(); //number of path forks that are provided
-    int pathBranches[pathSize]; //path, but in integer array form rather than string
-    for (int i = 0; i < pathSize; i++) { //fill out pathSize
-        pathBranches[i] = path.c_str()[i] - 'a'; //convert characters to integers
-    }
-
     //step through the floors of the architecture
     shared_ptr<Floor> curFloor = firstFloor; //start at the top of the arch
-    int branchesTaken = 0; //index variable for pathBranches. iterates every time a branch is taken
-    while (1) {
+    while (curFloor != nullptr) { //while there are still floors below:
         //add this floor's data to the string
         s += spaced_line("Floor " + curFloor->getName()); //name of the floor at the top
         for (size_t i = 0; i < curFloor->entities.size(); i++) { //print all entities in the floor
@@ -63,40 +55,69 @@ string Map::floors_string(string path) {
             s += curFloor->entities[i]->getName() + "\n";
         }
 
-        //figure out what the next floor is
-        int numSubfloors = curFloor->subfloors.size(); //number of subfloors directly below this floor
-        if (numSubfloors == 0) { //no floors below
-            break; //bottom of the arch, nothing left to print
-        } else if (numSubfloors == 1) { //non-branching, a single floor below this one
-            curFloor = curFloor->subfloors[0]; //only one way to go down
-        } else { //multiple subfloors, a branching choice
+        //if the currentFloor has a branching path below:
+        if (curFloor->subfloors.size() > 1) { //more than 1 path down
             //add a line indicating the branch
             string branchText = "BRANCH a";
             //add onto that line based on how many branching paths there are
-            for (int i = 1; i < numSubfloors; i++) {
+            for (size_t i = 1; i < curFloor->subfloors.size(); i++) {
                 branchText.push_back('/');
                 branchText.push_back(i+'a'); //adds on "/b" the first time, then "/c", then "/d", etc
             }
             s += spaced_line(branchText); //add to final string
-
-            //lots of logic to figure out the next floor
-            if (branchesTaken >= pathSize) { //if there's no specified path to take:
-                curFloor = curFloor->subfloors[0]; //take the "a" path by default
-                branchesTaken += 1; //technically useless here, but whatever
-            } else if (pathBranches[branchesTaken] >= numSubfloors) { //if the specified branch path doesn't exist (out of bounds of the subfloors array):
-                //onerous two-line casting to turn an int into a char into a string
-                char invalidPathChar = pathBranches[branchesTaken] + 'a'; //the character associated with the branch that doesn't exist
-                string invalidPathStr{invalidPathChar}; //as above, but a string!
-                s += spaced_line("BR."+invalidPathStr+" NOT FOUND"); //tell the user that the branch they chose doesn't exist
-                break; //can't continue if the branch isn't real
-            } else { //when the branch is specified and exists:
-                curFloor = curFloor->subfloors[pathBranches[branchesTaken]];
-                branchesTaken += 1;
-            }
         }
+        //get next floor based on viewPath
+        try {
+            curFloor = floorBelowFromPath(curFloor, viewPath);
+        } catch (const FloorNotFoundException& e) { //if the viewPath included an invalid branch:
+            s += spaced_line("BRANCH NOT FOUND"); //tell the user that the branch they chose doesn't exist TODO better text
+            break; //can't continue if the branch isn't real
+        }
+        //if this was the bottom floor, curFloor will be nullptr and the loop will exit 
     }
+    //after reaching the final floor, s will be filled with this view of the map as a string
 
     return s;
+}
+
+//finds the floor below this floor, according to what part of the map we're looking at
+//if no floors below, returns nullptr. if a single floor below, returns that floor. 
+//if multiple floors below, returns whatever floor our path should see. 
+// ^^^ during multiple floors looking, if the curFloor's suffix doesn't match the early parts
+//     of path, throw an MalformedPathException
+// if the path points to a floor that doesn't exist, throw a FloorNotFoundException
+//if the path is unspecified beyond a point, the 'a' path will be defaulted to. 
+shared_ptr<Floor> Map::floorBelowFromPath(shared_ptr<Floor> curFloor, string path) {
+    int numSubfloors = curFloor->subfloors.size();
+    if (numSubfloors == 0) { //no floors below this one
+        return nullptr; //end of the line
+    } else if (numSubfloors == 1) { //a single floor below this one
+        return curFloor->subfloors[0]; //return that one floor 
+    } else { //multiple branching paths
+        //check that path would actually lead us to this floor
+        string curFloorPath = curFloor->getSuffix();
+        if (path.length() <= curFloorPath.length()) { //if path is smaller than or equal to curFloorPath:
+            //add in assumed 'a's to the end of path, make path one longer than curFloorPath
+            int numCharsToAdd = curFloorPath.length() - path.length() + 1;
+            string charsToAdd(numCharsToAdd, 'a'); 
+            path = path + charsToAdd;
+        }
+        if (curFloorPath != (path.substr(0, curFloorPath.length()))) { //if the curFloorPath doesn't match the start of path:
+            //throw an error, because we don't know which path to take
+            throw MalformedPathException("Error: Floor " + curFloor->getName() + " not contained within path " + path+".\n");
+        } 
+        //if we're here, curFloorPath does match the start of path. perfect. 
+        char pathDown = path[curFloorPath.length()]; //character indicating what path down we should take
+        size_t pathDownInt = pathDown - 'a'; //convert character to integer (a=0, b=1, c=2...)
+
+        if (pathDownInt >= curFloor->subfloors.size()) { //if the path specified is out of bounds:
+            //throw an error saying that path below doesn't exist
+            throw FloorNotFoundException("Error: branch '" + to_string(pathDown) + "' does not exist below floor " + curFloor->getName() 
+                                        + " (provided path was " + path+").\n");
+        }
+        //if nothing failed:
+        return curFloor->subfloors[pathDownInt]; //return the floor below in the correct direction
+    }
 }
 
 string spaced_line(string s) {
@@ -194,48 +215,25 @@ shared_ptr<Entity> Map::getEntityFromID(string entityID) {
 
 //returns a floor on the map. 
 //goes down "level" times. at crossroads, reffers to "suffix" for directions. 
-//suffix can be longer than necessary, but cannot be shorter than necessary.
+//suffix can be longer than necessary. if shorter than necessary, assumes that all further paths taken are 'a' paths
 //if the floor doesn't exist, throws a FloorNotFoundException
 shared_ptr<Floor> Map::getFloor(int level, string suffix) {
+    //check that the level provided is positive
     if (level < 0) {
         throw FloorNotFoundException("Error: floor level \""+to_string(level)+"\" illegal. Level cannot be negative.\n");
     }
-    //figure out the path we should take from suffix
-    int crossroadsPathsLen = suffix.length();
-    int crossroadsPaths[crossroadsPathsLen]; //array of ints, each representing a direction to take at a crossroads
-    for (int i = 0; i < crossroadsPathsLen; i++) {
-        char c = suffix[i]; //get character at index i of suffix
-        int direction = c - 'a'; //turn that character into an integer (a=0, b=1, c=2, etc)
-        crossroadsPaths[i] = direction; //store that in crossroadsPaths
-    }
-    //crossoradsPaths is now filled with values
 
     shared_ptr<Floor> curFloor = firstFloor;
-    int crossroadsIndex = 0;
     //loop, descending one floor per loop, until reaching the desired depth
     while (curFloor->getLevel() < level) { 
-        int numSubfloors = curFloor->subfloors.size();
-        if (numSubfloors == 0) { //no floors below:
+        //sometimes this throws FloorNotFoundException on its own, when the path from suffix doesn't exist
+        //shouldn't ever throw MalformedPathException, i don't think
+        curFloor = floorBelowFromPath(curFloor, suffix);
+
+        if (curFloor == nullptr) { //if there was no floor below curFloor:
             //can't progress further, throw an error
             throw FloorNotFoundException("Error when finding floor " + to_string(level) + suffix + 
                 ": No floors found below " + curFloor->getName()+"\n");
-        } else if (numSubfloors == 1) { //one floor below:
-            curFloor = curFloor->subfloors[0]; //go to that one floor
-        } else { //multiple floors below:
-            if (crossroadsIndex >= crossroadsPathsLen) { //if there are no more specified directions:
-                //throw an error asking for more direction specifications
-                throw FloorNotFoundException("Error when finding floor " + to_string(level) + suffix + 
-                    ": " + curFloor->getName() + " has branching paths below, but the suffix provided was only " + suffix+"\n");
-            }
-            int suggestedPath = crossroadsPaths[crossroadsIndex]; //path that we should take
-            if (suggestedPath >= numSubfloors) { //if the suggested path doesn't exist:
-                char pathAsChar = suggestedPath + 'a';
-                throw FloorNotFoundException("Error when finding floor " + to_string(level) + suffix + 
-                ": path " + to_string(pathAsChar) + "does not exist below floor " + curFloor->getName()+"\n");
-            }
-            //if there are no problems:
-            curFloor = curFloor->subfloors[suggestedPath]; //take the suggested path downwards
-            crossroadsIndex++; //increment the index for what paths to take
         }
     }
     //at the end of the loop, we've descended far enough to get to the required floor, taking all necessary paths to get there

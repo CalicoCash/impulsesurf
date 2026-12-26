@@ -5,8 +5,8 @@
 using namespace std;
 
 #include "black_ice.h"
-#include "../program.h"
-#include "../../entity.h"
+#include "../program.h" 
+#include "../../../dice.h"
 #include "../../../map.h"
 
 shared_ptr<Event> BlackICE::onTurn(Map& cyberspace) {

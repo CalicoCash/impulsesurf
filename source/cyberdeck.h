@@ -8,6 +8,11 @@ using namespace std;
 
 #include "deck_widgets/widget.h"
 
+//transitory storage of all the aspects of a player
+//parses straight from json, then its attributes are quickly placed into a Player entity
+//could probably remove this and make json parse straight to the Player entity, but it's fine this way
+//what kind of code doesn't have legacy jank?
+
 struct Cyberdeck {
     string deckName;
     int interface;

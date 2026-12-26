@@ -20,9 +20,9 @@ enum class EntityType {
 
 class Entity : public enable_shared_from_this<Entity> {
     protected:
-        string id; //unique identifier for this entity. no other entity should have the same id.
-        EntityType eType; //what type of entity this is
-        int team = 0; //the NET architecture is team 0. usually, netrunner is team 1. opposite teams try to stop each other. 
+        const string id; //unique identifier for this entity. no other entity should have the same id.
+        const EntityType eType; //what type of entity this is
+        const int team = 0; //the NET architecture is team 0. usually, netrunner is team 1. opposite teams try to stop each other. 
         shared_ptr<Entity> following = nullptr; //if this entity is following another entity, it'll store a pointer to them here
         bool visibleOnMap = true; //whether or not this entity is important enough to be displayed on the map
         int printOrderPriority = 0; //if positive: will print higher up than others on a floor. if negative: will print lower. 
@@ -60,6 +60,7 @@ class Entity : public enable_shared_from_this<Entity> {
         bool getStartsInInitiative() {return startsInInitiative;}
 
         void follow(shared_ptr<Entity> e) {following = e;}
+        void unfollow() {following = nullptr;}
 
         //functions that can be overloaded:
         virtual string getName() {return id;}
@@ -69,10 +70,6 @@ class Entity : public enable_shared_from_this<Entity> {
         virtual shared_ptr<Event> respondToEvent(shared_ptr<Event> eventHappening); //react to the consequences of the event
         virtual shared_ptr<Event> respondToEntityMovingHere(shared_ptr<Entity> entityMovingHere, Map& cyberspace) {return make_shared<NothingEvent>();}
 };
-
-//dice rolls:
-int d10();
-int nd6(int num);
 
 //casting strings to entities:
 shared_ptr<Entity> strToEntity(string name);

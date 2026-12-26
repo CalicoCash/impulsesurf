@@ -80,6 +80,8 @@ struct DamageEvent : public Event {
     shared_ptr<Entity> target;
     int damage;
     bool destroyOnDerezz;
+    DamageEvent(shared_ptr<Entity> instigator, string infoText, function<shared_ptr<Event>(Map&)> nextAction, shared_ptr<Entity> target_val, int damage_val, bool destroyOnDerezz_val)
+        : Event(instigator, infoText, nextAction), target(target_val), damage(damage_val), destroyOnDerezz(destroyOnDerezz_val) {}
 };
 
 //spawn an entity:

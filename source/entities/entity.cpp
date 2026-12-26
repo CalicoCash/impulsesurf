@@ -1,5 +1,4 @@
 #include <string>
-#include <cstdlib> //for rand()
 #include <memory> //for shared_ptr
 #include <unordered_map> //for figuring out which entity is which
 #include <functional> //for pointing to functions
@@ -10,21 +9,6 @@ using namespace std;
 #include "programs/all_programs.h" // IWYU pragma: keep
 #include "arch_features/all_arch_features.h" // IWYU pragma: keep
 #include "netrunners/all_netrunners.h" // IWYU pragma: keep
-
-//returns a random value from 1 to 10
-int d10() {
-    return (rand() % 10)+1;
-}
-
-//return the sum result of a number of 6-sided dice rolls
-int nd6(int num) {
-    int total = 0; 
-    //loop "num" times, rolling a d6 each time
-    for (int i = 0; i < num; i++) {
-        total += (rand() % 6)+1; //add a number from 1-6 to the total
-    }
-    return total;
-}
 
 //basic follow logic
 shared_ptr<Event> Entity::respondToEvent(shared_ptr<Event> eventHappening) {

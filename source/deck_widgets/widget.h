@@ -6,13 +6,12 @@
 #include <stdexcept>
 using namespace std;
 
-//abstract class for all entities
-//everything else that exists on the board inherits from here
+//abstract class for all widgets
+//very sparse. widget functionality really lives in the subclasses. 
 
 class Widget {
     private:
-        //string name;
-        //int health;
+
     public:
         Widget() {}
 

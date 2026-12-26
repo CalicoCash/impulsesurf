@@ -17,11 +17,11 @@ enum class BlackICEType {
 
 class BlackICE : public Program {
     private:
-        BlackICEType biType;
-        int per; //perception. rolled against sliding netrunners
-        int spd; //speed. rolled during ambushes
-        int atk; //attack. rolled when attacking normally. 
-        int def; //defense. rolled when defending normally. 
+        const BlackICEType biType;
+        const int per; //perception. rolled against sliding netrunners
+        const int spd; //speed. rolled during ambushes
+        const int atk; //attack. rolled when attacking normally. 
+        const int def; //defense. rolled when defending normally. 
         virtual shared_ptr<Event> badStuff(shared_ptr<Entity> target) = 0; //what happens when the black ICE hits
         bool ambushing = false; //flag enables when this black ICE has a target that it's going to ambush after other events resolve
     public:

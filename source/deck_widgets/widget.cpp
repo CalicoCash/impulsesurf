@@ -6,7 +6,8 @@ using namespace std;
 
 #include "widget.h"
 //all widgets (the IWYU pragma is to get clangd to stop yelling at me):
-#include "programs/all_programs.h" // IWYU pragma: keep
+#include "passives/all_passives.h" // IWYU pragma: keep
+#include "actives/all_actives.h" // IWYU pragma: keep
 
 shared_ptr<Widget> strToWidget(string name) {
     //lookup table mapping strings to constructor functions for entities

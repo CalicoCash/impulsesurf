@@ -1,9 +1,9 @@
 #include <string>
 using namespace std;
 
-#include "worm.h"
+#include "worm.h" 
 
-Worm::Worm() : Widget() {}
+Worm::Worm() : Spawner("Worm") {}
 
 string Worm::getName() {
     return "Worm";
